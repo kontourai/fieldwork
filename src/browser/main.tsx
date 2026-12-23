@@ -37,6 +37,13 @@ function readableRefName(ref: string): string {
   return name ? `${name[0].toUpperCase()}${name.slice(1)}` : ref;
 }
 
+/** "Vendor renewal review · cdecb02a": the name and a short id. The full ref
+    stays in the title and in `fieldwork inspect`. */
+function readableRunName(ref: string): string {
+  const id = refDigest(ref)?.slice(0, 8);
+  return id ? `${readableRefName(ref)} · ${id}` : readableRefName(ref);
+}
+
 function refPath(ref: string): string {
   return ref.split("?")[0] ?? ref;
 }
@@ -195,14 +202,14 @@ function ExtractionNotice({ extraction }: { readonly extraction: FieldworkRunVie
   const reason = stoppedShortReason(extraction.outcome);
   if (!reason) return null;
   const { coverage } = extraction;
-  return <aside className="fieldwork-notice fieldwork-notice-caution" data-testid="extraction-incomplete" role="status">
+  return <div className="fieldwork-notice fieldwork-notice-caution" data-testid="extraction-incomplete" role="status">
     <p className="fieldwork-notice-lede">Extraction incomplete: {reason}.</p>
     <p className="fieldwork-notice-detail">
       {coverage ? <>{coverage.incompleteChunkCount} of {coverage.chunkCount} {coverage.chunkCount === 1 ? "chunk" : "chunks"} not read in full. </> : undefined}
       {coverage?.droppedChunkCount ? <>{coverage.droppedChunkCount === 1 ? "1 of them was" : `${coverage.droppedChunkCount} of them were`} dropped by the chunk limit, so that text is not in the document shown here. </> : undefined}
       Values in the unread text have no review item, so this run cannot be exported as reviewed. Re-run the source to cover it.
     </p>
-  </aside>;
+  </div>;
 }
 
 /* --- Schema mismatches -----------------------------------------------------
@@ -214,14 +221,14 @@ function ExtractionNotice({ extraction }: { readonly extraction: FieldworkRunVie
    and what accepting it does. */
 function SchemaMismatchNotice({ mismatches }: { readonly mismatches: NonNullable<FieldworkRunViewV1["review"]["schemaMismatches"]> }) {
   const fields = [...new Set(mismatches.map((mismatch) => humanizeFieldPath(mismatch.fieldPath)))];
-  return <aside className="fieldwork-notice fieldwork-notice-caution" data-testid="schema-mismatch" role="status">
+  return <div className="fieldwork-notice fieldwork-notice-caution" data-testid="schema-mismatch" role="status">
     <p className="fieldwork-notice-lede">
       {mismatches.length === 1 ? "1 proposed value does" : `${mismatches.length} proposed values do`} not match the field's type.
     </p>
     <p className="fieldwork-notice-detail">
       {fields.join(", ")}. A value accepted as proposed is exported as a disputed claim (schema-mismatch), not a verified one.
     </p>
-  </aside>;
+  </div>;
 }
 
 /** Elements that own their own click. Selecting a card must not swallow these. */
@@ -382,11 +389,25 @@ function App() {
     apiVersion: "fieldwork.kontourai.io/v1", kind: "FieldworkHostPresentation",
     eyebrow: "Fieldwork", title: "Grounded review", theme: "dark", navigation: [],
   });
+  const [hostTheme, setHostTheme] = useState<FieldworkHostPresentationV1["theme"]>();
+  const theme = hostTheme ?? presentation.theme;
   const [evidenceFiltersOpen, setEvidenceFiltersOpen] = useState(false);
   const [queueFiltersOpen, setQueueFiltersOpen] = useState(false);
   // The document root carries the theme too, so the page canvas outside the
   // shell resolves the same tokens instead of painting an unthemed background.
-  useEffect(() => { document.documentElement.dataset.theme = presentation.theme; }, [presentation.theme]);
+  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  // The embedding host may change theme while a review is open. Only the parent
+  // window is heard, and a theme is all it can set.
+  useEffect(() => {
+    const onMessage = ({ source, data }: MessageEvent<unknown>) => {
+      if (window.parent === window || source !== window.parent) return;
+      const message = data as { kind?: unknown; theme?: unknown } | null;
+      if (message?.kind !== "FieldworkHostTheme") return;
+      if (message.theme === "dark" || message.theme === "light") setHostTheme(message.theme);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
   const inspector = useRef<HTMLDivElement>(null), workbench = useRef<HTMLDivElement>(null);
   const load = async () => {
     try {
@@ -400,7 +421,7 @@ function App() {
       if (!host.success) throw new Error("Invalid Fieldwork host presentation");
       setState(loaded.data);
       setPresentation(host.data);
-    } catch { setNotice("Unable to load server-owned review state"); }
+    } catch { setNotice("Couldn't load this review"); }
   };
   useEffect(() => { void load(); }, []);
   const inspectorModel = useMemo(
@@ -475,9 +496,9 @@ function App() {
       return { events: saved.events as unknown as ReviewSessionEvent[], eventCount: saved.eventCount };
     }, onStatusChange: (status) => {
       if (status.status === "saving") setNotice("Saving review…");
-      if (status.status === "saved") setNotice(`Saved ${status.events.length} server-owned review event(s)`);
+      if (status.status === "saved") setNotice("Saved");
       if (status.status === "error") {
-        setNotice("Review conflict: reloading server-owned state");
+        setNotice("This review changed elsewhere. Showing the latest.");
         void load();
       }
     } });
@@ -495,7 +516,7 @@ function App() {
   const footer = !state ? notice || "Loading"
     : state.reviewBlocked ? "Review closed"
     : stoppedShort ? `Extraction incomplete${notice ? ` · ${notice}` : ""}`
-    : notice || "Review ready";
+    : notice || "Ready";
   const sources = inspectorModel?.sources ?? [];
   const inspectorCount = inspectorModel?.candidates.length ?? 0;
   const singleSource = sources.length === 1 ? sources[0] : undefined;
@@ -509,17 +530,18 @@ function App() {
     evidenceFiltersOpen ? "fw-evidence-filters-open" : "",
     queueFiltersOpen ? "fw-queue-filters-open" : "",
     recheck ? "fw-recheck" : "",
+    inspectorModel && inspectorCount === 0 ? "fw-no-spans" : "",
   ].filter(Boolean).join(" ");
   const recheckFieldCount = recheck?.fields.size ?? 0;
   const filterToggle = (open: boolean, toggle: () => void, label: string) => (
     <button type="button" className="fieldwork-filter-toggle" aria-expanded={open} onClick={toggle}>{label}</button>
   );
-  return <main className={shellClasses} data-theme={presentation.theme}>
+  return <main className={shellClasses} data-theme={theme}>
     <Topbar eyebrow={presentation.eyebrow} title={presentation.title}
-      meta={[{ label: "Run", value: state?.run.resource ?? "loading" }]}/>
+      meta={[{ label: "Run", value: state ? <span title={state.run.resource}>{readableRunName(state.run.resource)}</span> : "Loading…" }]}/>
     {navigation.length > 0 && <nav className="fieldwork-host-navigation" aria-label="Host navigation">{navigation.map((item) => <a key={`${item.label}:${item.href}`} href={item.href}>{item.label}</a>)}</nav>}
     {/* Blocking, so it comes before everything else on every width. */}
-    {state?.reviewBlocked && <aside className="fieldwork-notice fieldwork-notice-caution" data-testid="review-blocked" role="alert">
+    {state?.reviewBlocked && <div className="fieldwork-notice fieldwork-notice-caution" data-testid="review-blocked" role="alert">
       <p className="fieldwork-notice-lede">{state.reviewBlocked.reason === "upgrade-required" ? "Upgrade this run to continue review." : "This run cannot be reviewed."}</p>
       <p className="fieldwork-notice-detail">{state.reviewBlocked.message}</p>
       {state.reviewBlocked.reason === "upgrade-required" && <>
@@ -545,7 +567,7 @@ function App() {
           finally { upgrading.current = false; setUpgradePending(false); }
         })()}>Upgrade run</button>
       </>}
-    </aside>}
+    </div>}
     {state && <ExtractionNotice extraction={state.extraction}/>}
     <div className="fieldwork-review">
       <Panel className="fieldwork-column fieldwork-column-source" title="Source document" count={inspectorCount}
@@ -561,7 +583,7 @@ function App() {
             {documentDigest && <span className="fieldwork-document-digest" title={documentDigestTitle}>{documentDigest.slice(0, 12)}</span>}
           </p>
         </header>
-        <div className="survey-workbench-embed theme-survey" data-theme={presentation.theme}
+        <div className="survey-workbench-embed theme-survey" data-theme={theme}
           data-fw-sources={sources.length} ref={inspector}/>
       </Panel>
       <Panel className="fieldwork-column fieldwork-column-review"
@@ -584,10 +606,10 @@ function App() {
           No values were proposed: extraction stopped short ({stoppedShort}).
         </p>}
         {reviewable && state?.review.schemaMismatches && <SchemaMismatchNotice mismatches={state.review.schemaMismatches}/>}
-        {reviewable && <div className="survey-workbench-embed theme-survey" data-theme={presentation.theme} ref={workbench}/>}
+        {reviewable && <div className="survey-workbench-embed theme-survey" data-theme={theme} ref={workbench}/>}
       </Panel>
     </div>
-    <StatusBar ariaLabel="Fieldwork status" start="Local server authority" items={[{ label: "Review", value: footer }]}/>
+    <StatusBar ariaLabel="Fieldwork status" start={reviewable && queueItems.length > 0 ? "Decisions save as you go" : undefined} items={[{ label: "Status", value: footer }]}/>
   </main>;
 }
 createRoot(document.getElementById("root")!).render(<App/>);

@@ -285,6 +285,16 @@ rendering noise.
 
 `npm audit` currently reports three linked moderate development-only entries under `@kontourai/veritas@1.5.3` through `@modelcontextprotocol/sdk` and `@hono/node-server`. npm offers only an incompatible Veritas `0.3.0` downgrade, so Fieldwork does not apply it. `npm audit --omit=dev` is clean. The packed runtime does not install Veritas, Playwright, Vite, tsx, `@kontourai/ui`, React, or React DOM; the latter three are bundled browser build inputs. This is an explicit upstream tooling residual, not a zero-advisory claim.
 
+## Releasing
+
+Publishing to npm needs approval for that exact version. Set the version in `package.json`, merge it, push the matching `v*` tag, and run the **Publish NPM** workflow at that tag. It publishes only a commit that is on `main`, after the full checks pass. Then check the version, the `latest` tag and the provenance on npm.
+
+A fix release for an older line, such as 0.15.x while `main` holds breaking work, takes three steps:
+
+1. **Branch** from the older tag, commit the fix and the version there, and run `npm run verify:static`.
+2. **Join** it to `main`: merge the branch with `git merge -s ours --no-ff`, open that as a pull request, and merge it with a merge commit, never a squash. `main`'s files stay the same. Then tag and publish.
+3. **Port** the fix to `main` in its own pull request. The join carries only history, so without a port the next release from `main` brings the old fault back. The release is not finished until the port has merged.
+
 ## License
 
 Apache-2.0.

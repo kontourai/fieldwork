@@ -77,7 +77,7 @@ test("a reviewer can decide every field, including typed ones, and export", asyn
       await card.getByTestId("use-proposed").click();
       await expect(card.getByTestId("decided-chip")).toHaveText("Accepted");
     }
-    await expect(page.getByLabel("Fieldwork status")).toContainText(`Saved ${fields.length}`);
+    await expect(page.getByLabel("Fieldwork status")).toContainText("Saved");
     // One accepted mutation per decision: no decision may be silently dropped,
     // and none may be rejected as a spurious append-only conflict.
     expect(mutations).toEqual(fields.map(() => 200));
@@ -568,7 +568,7 @@ test("an explicitly allowed host origin can persist a non-editable proposed deci
     await expect(reviewField.getByTestId("edit-proposed-value")).toHaveCount(0);
     await reviewField.getByTestId("use-proposed").click();
     await expect(reviewField.getByTestId("decided-chip")).toHaveText("Accepted");
-    await expect(frame.getByLabel("Fieldwork status")).toContainText("Saved 1 server-owned review event");
+    await expect(frame.getByLabel("Fieldwork status")).toContainText("Saved");
     expect(mutations).toEqual([200]);
   } finally {
     await fieldwork.close();
@@ -630,6 +630,78 @@ test("composed Survey workbench bounds and searches a thousand review items", as
   }
 });
 
+const STATION_PRESENTATION = {
+  apiVersion: "fieldwork.kontourai.io/v1", kind: "FieldworkHostPresentation",
+  eyebrow: "Station", title: "Fieldwork review", theme: "dark", navigation: [],
+} as const;
+
+test("the header fits every width a host frame can have", async ({ page }) => {
+  const run = await runFieldwork({ taskPath: "examples/vendor-obligations/task.json", sourcePath: "examples/vendor-obligations/source.txt", root: await tempRoot("browser-header-widths") });
+  const server = await openRun(run.runDirectory, { presentation: STATION_PRESENTATION });
+  try {
+    await page.goto(server.url);
+    await expect(page.getByTestId("review-workbench-shell")).toBeVisible();
+    for (const width of [332, 390, 701, 816, 1000, 1080, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const measured = await page.evaluate(() => {
+        const text = document.createRange();
+        text.selectNodeContents(document.querySelector(".topbar h1")!);
+        const title = text.getBoundingClientRect(), run = document.querySelector(".topbar-meta")!.getBoundingClientRect();
+        const heads = [...document.querySelectorAll(".panel-head")].map((head) => {
+          const name = head.querySelector("h2")!.getBoundingClientRect(), count = head.querySelector(":scope > span")!.getBoundingClientRect();
+          return count.left - name.right;
+        });
+        return { clear: title.right <= run.left || title.bottom <= run.top, heads, spill: document.documentElement.scrollWidth - innerWidth };
+      });
+      expect(measured.clear, `title clear of the run at ${width}px`).toBe(true);
+      for (const gap of measured.heads) expect(gap, `count beside its title at ${width}px`).toBeLessThanOrEqual(12);
+      expect(measured.spill, `no sideways scroll at ${width}px`).toBeLessThanOrEqual(0);
+    }
+    // The readable name stands in for the ref, which stays one hover away.
+    await expect(page.locator(".topbar-meta")).toContainText(/Vendor renewal review · [0-9a-f]{8}$/);
+    await expect(page.locator(".topbar-meta [title]")).toHaveAttribute("title", /^fieldwork-run:v1:/);
+  } finally { await server.close(); }
+});
+
+test("an open review follows its host's theme and ignores everything else", async ({ page }) => {
+  const run = await runFieldwork({ taskPath: "examples/generic/task.json", sourcePath: "examples/generic/source.txt", root: await tempRoot("browser-host-theme") });
+  let fieldworkUrl = "";
+  const host = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
+      .end(`<!doctype html><title>Host</title><iframe title="Hosted Fieldwork" style="width:900px;height:700px" src="${fieldworkUrl}"></iframe>`);
+  });
+  await new Promise<void>((resolvePromise) => { host.listen({ host: "127.0.0.1", port: 0 }, resolvePromise); });
+  const origin = `http://127.0.0.1:${(host.address() as AddressInfo).port}`;
+  const fieldwork = await openRun(run.runDirectory, { embeddingOrigin: origin, presentation: STATION_PRESENTATION });
+  fieldworkUrl = fieldwork.url;
+  const tell = (message: unknown) => page.evaluate((data) => {
+    document.querySelector("iframe")!.contentWindow!.postMessage(data, "*");
+  }, message);
+  try {
+    await page.goto(origin);
+    const frame = page.frameLocator('iframe[title="Hosted Fieldwork"]');
+    const shell = frame.getByRole("main");
+    await expect(shell).toHaveAttribute("data-theme", "dark");
+    const field = frame.locator('[data-field="record.status"]');
+    await field.getByTestId("use-proposed").click();
+    await expect(field.getByTestId("decided-chip")).toHaveText("Accepted");
+
+    await tell({ kind: "FieldworkHostTheme", theme: "light" });
+    await expect(shell).toHaveAttribute("data-theme", "light");
+    await expect(frame.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(field.getByTestId("decided-chip")).toHaveText("Accepted");
+
+    for (const ignored of [{ kind: "FieldworkHostTheme", theme: "sepia" }, { theme: "dark" }, null, "dark"]) await tell(ignored);
+    // The review's own window is not its host.
+    await shell.evaluate(() => { window.postMessage({ kind: "FieldworkHostTheme", theme: "dark" }, "*"); });
+    await tell({ kind: "FieldworkHostTheme", theme: "light" });
+    await expect(shell).toHaveAttribute("data-theme", "light");
+  } finally {
+    await fieldwork.close();
+    await new Promise((resolvePromise) => { host.close(resolvePromise); });
+  }
+});
+
 test("review has a responsive mobile layout and optional visual baseline", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const run = await runFieldwork({ taskPath: "examples/vendor-obligations/task.json", sourcePath: "examples/vendor-obligations/source.txt", root: await tempRoot("browser-mobile-vendor-renewal") });
@@ -679,7 +751,7 @@ test("a stale page surfaces the conflict and reconciles to server-owned review s
     await expect(first.getByLabel("Fieldwork status")).toContainText("Saved");
     await stale.getByTestId("wrong-toggle").check();
     await stale.getByTestId("use-proposed").click();
-    await expect(stale.getByLabel("Fieldwork status")).toContainText("conflict", { ignoreCase: true });
+    await expect(stale.getByLabel("Fieldwork status")).toContainText("changed elsewhere");
     await expect(stale.getByTestId("decided-chip")).toContainText("Accepted");
   } finally {
     await context.close();
@@ -1032,7 +1104,7 @@ test("a complete run shows no extraction notice", async ({ page }) => {
     await page.goto(server.url);
     await expect(page.getByTestId("review-workbench-shell")).toBeVisible();
     await expect(page.getByTestId("extraction-incomplete")).toHaveCount(0);
-    await expect(page.getByLabel("Fieldwork status")).toContainText("Review ready");
+    await expect(page.getByLabel("Fieldwork status")).toContainText("StatusReady");
   } finally { await server.close(); }
 });
 
@@ -1044,8 +1116,10 @@ test("a run that stopped short before proposing anything says so, not that a fil
     await expect(page.getByTestId("extraction-incomplete")).toContainText("Extraction incomplete: the run was cancelled.");
     await expect(page.getByTestId("no-values-proposed")).toHaveText("No values were proposed: extraction stopped short (the run was cancelled).");
     await expect(page.getByText("No review fields match")).toHaveCount(0);
+    await expect(page.getByText("No candidates match these filters")).toBeHidden();
     await expect(page.getByTestId("review-workbench-shell")).toHaveCount(0);
     await expect(page.getByLabel("Fieldwork status")).toContainText("Extraction incomplete");
+    await expect(page.getByLabel("Fieldwork status")).not.toContainText("save as you go");
     await expect(page.getByLabel("Fieldwork status")).not.toContainText("ready");
   } finally { await server.close(); }
 });
