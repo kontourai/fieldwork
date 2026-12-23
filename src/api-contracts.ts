@@ -209,6 +209,10 @@ export interface OpenRunOptions {
   /**
    * Exact HTTP(S) origin allowed to embed the review UI. Omit to deny framing.
    * Paths, credentials, query strings, and fragments are rejected.
+   *
+   * The embedding page can change an open review's theme by posting
+   * `{ kind: "FieldworkHostTheme", theme: "light" | "dark" }` to the frame.
+   * Nothing else is read from that message, and decisions are kept.
    */
   readonly embeddingOrigin?: string;
   readonly onLifecycleEvent?: FieldworkLifecycleListener;
