@@ -71,7 +71,7 @@
     "@kontourai/lookout": "0.8.7",
     "@kontourai/relay": "0.7.1",
     "@kontourai/surface": "4.4.1",
-    "@kontourai/survey": "8.2.0",
+    "@kontourai/survey": "8.2.2",
     "@kontourai/traverse": "5.0.1",
     "zod": "4.4.3"
   },
@@ -85,8 +85,9 @@
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.115.0",
+    "@axe-core/playwright": "4.14.1",
     "@kontourai/flow-agents": "5.10.0",
-    "@kontourai/ui": "^1.11.1",
+    "@kontourai/ui": "^1.21.1",
     "@kontourai/veritas": "1.11.2",
     "@playwright/test": "^1.61.1",
     "@types/node": "26.1.2",

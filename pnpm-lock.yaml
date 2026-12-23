@@ -27,8 +27,8 @@ importers:
         specifier: 4.4.1
         version: 4.4.1
       '@kontourai/survey':
-        specifier: 8.2.0
-        version: 8.2.0(typescript@7.0.2)
+        specifier: 8.2.2
+        version: 8.2.2(typescript@7.0.2)
       '@kontourai/traverse':
         specifier: 5.0.1
         version: 5.0.1(@anthropic-ai/sdk@0.115.0(zod@4.4.3))(@kontourai/relay@0.7.1(@ai-sdk/provider@4.0.3)(@anthropic-ai/sdk@0.115.0(zod@4.4.3)))(playwright@1.62.1)(typescript@7.0.2)
@@ -39,15 +39,18 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^0.115.0
         version: 0.115.0(zod@4.4.3)
+      '@axe-core/playwright':
+        specifier: 4.14.1
+        version: 4.14.1(playwright-core@1.62.1)
       '@kontourai/flow-agents':
         specifier: 5.10.0
         version: 5.10.0(@ai-sdk/provider@4.0.3)(@kontourai/bearing@0.2.0(playwright@1.62.1))(@kontourai/datum@0.8.0(playwright@1.62.1))(typescript@7.0.2)(zod@4.4.3)
       '@kontourai/ui':
-        specifier: ^1.11.1
-        version: 1.12.0(react@19.2.8)
+        specifier: ^1.21.1
+        version: 1.21.1(react@19.2.8)
       '@kontourai/veritas':
         specifier: 1.11.2
-        version: 1.11.2(@kontourai/survey@8.2.0(typescript@7.0.2))(zod@4.4.3)
+        version: 1.11.2(@kontourai/survey@8.2.2(typescript@7.0.2))(zod@4.4.3)
       '@playwright/test':
         specifier: ^1.61.1
         version: 1.62.1
@@ -99,6 +102,12 @@ packages:
     peerDependenciesMeta:
       zod:
         optional: true
+
+  '@axe-core/playwright@4.14.1':
+    resolution: {integrity: sha512-cSN1ijrWLnlOof22sPN4RtWGSoPpt7GzOVyOKomyhnPsy1fPNoRdBiJAUziuCRs8KoK50kKufiMUFt7itAuwOg==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      playwright-core: '>= 1.0.0'
 
   '@babel/runtime@7.29.7':
     resolution: {integrity: sha512-Nq8OhGWiZIZGV6hLHoyAKLLcJihP/xFeBMGJoUrxTX2psI8dCifzLhZISFb+VWS3wFMRDmCGw5R+dOySCqPLhw==}
@@ -404,8 +413,8 @@ packages:
       typescript:
         optional: true
 
-  '@kontourai/survey@8.2.0':
-    resolution: {integrity: sha512-7bDjdLKxR38POHumHzQXRS7nu6Ftu0nbwpCsnkEvOYL/xd8i8np94x+V3ftsd8tt4ZvNjbhdlf1tjZzFu8QfVQ==}
+  '@kontourai/survey@8.2.2':
+    resolution: {integrity: sha512-aIE/kQCmEVWquuy36zXeIHfNEC8yeEhsgX7QDzxI1jNcW7pIjpAWLJOAdRwJZspWAdOwqGMD8BBNEZ0uX9ESPA==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -435,8 +444,8 @@ packages:
       typescript:
         optional: true
 
-  '@kontourai/ui@1.12.0':
-    resolution: {integrity: sha512-DsbMTv8PIGN2c71vdOxrH2W3Rt6SwTunYtp/+xB+2XP+xt789nX1RfJPmfdv58EQmfsms0Z3k3C+CS3GfFJVMw==}
+  '@kontourai/ui@1.21.1':
+    resolution: {integrity: sha512-LeGsdDIJ/Nr9TaquOykX45fUBMxsC2Jx2Lg56YYOboUauHzMbDFHproPvn9F/sqYaJwagsxkbcVZPLfOmyBg9g==}
     engines: {node: '>=22'}
     peerDependencies:
       react: ^19.0.0
@@ -763,6 +772,10 @@ packages:
   ajv@8.20.0:
     resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
 
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
+    engines: {node: '>=4'}
+
   balanced-match@4.0.4:
     resolution: {integrity: sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==}
     engines: {node: 18 || 20 || >=22}
@@ -1015,6 +1028,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   gopd@1.2.0:
     resolution: {integrity: sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==}
@@ -1600,6 +1614,11 @@ snapshots:
       zod: 4.4.3
     optional: true
 
+  '@axe-core/playwright@4.14.1(playwright-core@1.62.1)':
+    dependencies:
+      axe-core: 4.14.1
+      playwright-core: 1.62.1
+
   '@babel/runtime@7.29.7': {}
 
   '@esbuild/aix-ppc64@0.28.1':
@@ -1825,7 +1844,7 @@ snapshots:
       - kerberos
       - supports-color
 
-  '@kontourai/survey@8.2.0(typescript@7.0.2)':
+  '@kontourai/survey@8.2.2(typescript@7.0.2)':
     dependencies:
       '@kontourai/surface': 4.4.1
       '@modelcontextprotocol/server': 2.0.0
@@ -1849,11 +1868,11 @@ snapshots:
       - canvas
       - playwright
 
-  '@kontourai/ui@1.12.0(react@19.2.8)':
+  '@kontourai/ui@1.21.1(react@19.2.8)':
     dependencies:
       react: 19.2.8
 
-  '@kontourai/veritas@1.11.2(@kontourai/survey@8.2.0(typescript@7.0.2))(zod@4.4.3)':
+  '@kontourai/veritas@1.11.2(@kontourai/survey@8.2.2(typescript@7.0.2))(zod@4.4.3)':
     dependencies:
       '@kontourai/plumb': 0.2.0
       '@kontourai/surface': 2.18.0
@@ -1864,7 +1883,7 @@ snapshots:
       hachure: 0.15.0
       picomatch: 4.0.5
     optionalDependencies:
-      '@kontourai/survey': 8.2.0(typescript@7.0.2)
+      '@kontourai/survey': 8.2.2(typescript@7.0.2)
     transitivePeerDependencies:
       - '@cfworker/json-schema'
       - kerberos
@@ -2099,6 +2118,8 @@ snapshots:
       fast-uri: 3.1.4
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
+
+  axe-core@4.14.1: {}
 
   balanced-match@4.0.4:
     optional: true

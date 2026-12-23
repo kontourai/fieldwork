@@ -285,8 +285,10 @@ body { margin: 0; overflow-x: hidden; }
   background: color-mix(in srgb, var(--k-brand) 46%, transparent);
   box-shadow: inset 0 -3px 0 var(--k-brand);
 }
+/* An outline, not a tint: the card's own labels already sit on tints, and a
+   second one under them drops light-mode text below 4.5:1. */
 .fieldwork-shell .survey-workbench-embed [data-testid="review-field"][data-fw-active] {
-  background: color-mix(in srgb, var(--k-brand) 7%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--k-brand) 55%, transparent);
 }
 
 /* --- What changed ------------------------------------------------------------
