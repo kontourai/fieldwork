@@ -327,6 +327,8 @@ test("demo opens a temporary real review from an empty folder and removes it on 
     });
     assert.equal((await response.json()).review.snapshot.items.length, 7);
   } finally {
+    // Simulate a second shutdown signal forwarded by npm.
+    child.kill("SIGTERM");
     child.kill("SIGINT");
     const [code] = await closed;
     assert.equal(code, 0);

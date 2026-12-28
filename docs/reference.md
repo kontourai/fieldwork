@@ -27,6 +27,7 @@ Unless a root is given, Fieldwork keeps local state under `.fieldwork/` in the c
 vendor renewal brief on a random loopback port. Open the returned URL locally.
 Its fragment grants access to this session. Keep it private. Decisions survive
 a reload. Ctrl+C or SIGTERM closes the server and removes the example.
+The CLI also handles a repeated stop signal from npm during cleanup.
 Use `run` and `open` for work you intend to keep.
 
 ## fieldwork run

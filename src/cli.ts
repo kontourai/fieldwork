@@ -17,6 +17,12 @@ async function main(argv: string[]): Promise<void> {
   try {
     if (command === "demo") {
       if (args.length && !(args.length === 1 && args[0] === "--json")) invalid("demo accepts only --json");
+      // A terminal and npm may both deliver Ctrl+C. Keep listening until
+      // this single-command process exits, including during async removal.
+      const stopped = new Promise<void>(done => {
+        process.on("SIGINT", () => done());
+        process.on("SIGTERM", () => done());
+      });
       const root = await mkdtemp(resolve(tmpdir(), "fieldwork-demo-"));
       try {
         const example = new URL("../examples/vendor-obligations/", import.meta.url);
@@ -33,11 +39,7 @@ async function main(argv: string[]): Promise<void> {
         try {
           output({ ok: true, url: service.url, loopbackOnly: true, temporary: true,
             next: "Open the private URL. Compare the renewal date with the signature page note. Ctrl+C discards this example." }, has(args, "--json"));
-          await new Promise<void>(done => {
-            const stop = () => { process.off("SIGINT", stop); process.off("SIGTERM", stop); done(); };
-            process.once("SIGINT", stop);
-            process.once("SIGTERM", stop);
-          });
+          await stopped;
         } finally { await service.close(); }
       } finally { await rm(root, { recursive: true, force: true }); }
       return;
