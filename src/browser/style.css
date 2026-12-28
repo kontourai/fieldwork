@@ -30,7 +30,7 @@ body { margin: 0; overflow-x: hidden; }
 
 /* border-box, or the shell's own padding is added to a 100% width and every
    viewport gains a horizontal scrollbar. */
-.fieldwork-shell { box-sizing: border-box; width: min(100%, 1720px); margin: auto; padding: 1rem 1.25rem 0; }
+.fieldwork-shell { box-sizing: border-box; width: min(100%, 94rem); margin: auto; padding: 0 var(--k-space-6); }
 .fieldwork-shell section { min-width: 0; }
 
 /* @kontourai/ui's Panel declares the radius tokens but never applies one. */
@@ -41,10 +41,17 @@ body { margin: 0; overflow-x: hidden; }
 /* The title keeps room for its longest word and the run takes what it needs. The
    kit gives the run a fixed wide share first, and in a host's frame of 700 to
    1,000px that pushed the title underneath it. */
-.fieldwork-shell .topbar { grid-template-columns: minmax(min-content, 1fr) minmax(0, auto); padding: .8rem 1rem; align-items: center; }
+.fieldwork-shell .topbar { grid-template-columns: minmax(min-content, 1fr) minmax(0, auto); padding: var(--k-space-5) 0;
+  align-items: center;
+  background: var(--k-bg);
+  border: 0;
+  border-bottom: var(--k-border-thin) solid var(--k-line-strong);
+  border-radius: 0;
+  box-shadow: none;
+}
 .fieldwork-shell .topbar-meta { grid-template-columns: minmax(0, 1fr); }
-.fieldwork-shell .topbar h1 { font-size: clamp(1.5rem, 1rem + 1.4vw, 2.1rem); }
-.fieldwork-shell .topbar-meta-item { padding: .4rem .55rem; }
+.fieldwork-shell .topbar h1 { font: 550 var(--k-text-2xl)/var(--k-leading-tight) var(--k-font-display); text-transform: none; letter-spacing: -.025em; }
+.fieldwork-shell .topbar-meta-item { padding: 0; border: 0; background: none; }
 .fieldwork-shell .topbar-meta-item strong { font-size: .8rem; line-height: 1.4; }
 /* The kit styles every span in the item as its label; the run name is a value. */
 .fieldwork-shell .topbar-meta-item strong span { color: inherit; font: inherit; text-transform: none; }
@@ -66,7 +73,7 @@ body { margin: 0; overflow-x: hidden; }
    same story in the same order. Above it the document column is pinned: the
    evidence must stay on screen while the reviewer works down the queue, which
    is the whole point of grounding a value in a source. */
-.fieldwork-review { display: grid; gap: 1rem; margin-block: .9rem; align-items: start; }
+.fieldwork-review { display: grid; gap: var(--k-space-5); margin-block: var(--k-space-5); align-items: start; }
 
 @media (min-width: 1080px) {
   .fieldwork-review { grid-template-columns: minmax(21rem, 46fr) minmax(25rem, 54fr); }
@@ -79,7 +86,7 @@ body { margin: 0; overflow-x: hidden; }
   }
 }
 
-.fieldwork-shell .fieldwork-column { box-sizing: border-box; padding: .9rem; }
+.fieldwork-shell .fieldwork-column { box-sizing: border-box; padding: var(--k-space-4); box-shadow: none; }
 .fieldwork-shell .fieldwork-column .panel-head { padding-bottom: .55rem; }
 /* A count belongs to its title, not halfway to the button. */
 .fieldwork-shell .panel-head { justify-content: flex-start; gap: .5rem; }
@@ -193,13 +200,14 @@ body { margin: 0; overflow-x: hidden; }
 }
 
 .fieldwork-shell .survey-workbench-embed .inspector-source pre {
-  padding: 1.1rem 1.3rem;
-  background: var(--k-panel-raised);
+  padding: var(--k-space-5);
+  background: var(--k-bg);
   border: 1px solid var(--k-line-strong);
   border-radius: var(--k-radius-sm);
   box-shadow: var(--k-shadow);
-  font-size: .82rem;
-  line-height: 1.75;
+  font-family: var(--k-font-ui);
+  font-size: var(--k-text-md);
+  line-height: var(--k-leading-loose);
   min-height: 0;
 }
 
@@ -460,3 +468,52 @@ body { margin: 0; overflow-x: hidden; }
   .survey-workbench-embed .rhead, .survey-workbench-embed .fbody { padding-inline: 12px; }
   .fieldwork-shell .survey-workbench-embed .inspector-source pre { padding: .85rem .9rem; }
 }
+
+/* One source sheet beside the changing queue. Leave room for the document
+   instead of drawing an extra frame around every embedded review. */
+.fieldwork-shell .panel-head h2 {
+  font: 600 var(--k-text-lg) var(--k-font-ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.fieldwork-shell .fieldwork-filter-toggle {
+  font-size: var(--k-text-sm);
+  text-transform: none;
+  letter-spacing: 0;
+  padding: var(--k-space-2) var(--k-space-3);
+  border-radius: var(--k-radius-sm);
+}
+.fieldwork-shell .fieldwork-column-review {
+  background: none;
+  border-color: transparent;
+  padding-inline: 0;
+}
+.fieldwork-shell .survey-workbench-embed .rhead { padding-inline: 0; }
+.fieldwork-shell .survey-workbench-embed .fields { padding-inline: 0; background: transparent; }
+.fieldwork-shell .survey-workbench-embed .inspector-source mark:not(:focus):not(:hover) {
+  outline: none;
+  border-radius: var(--k-radius-control);
+}
+.fieldwork-shell .survey-workbench-embed .inspector-source pre { box-shadow: none; }
+.fieldwork-shell .fieldwork-document-name { font-family: var(--k-font-display); }
+
+/* Mirror the queue's disposition on its exact source span. Rechecks keep
+   their own changed-evidence cues. Selection and keyboard focus win. */
+.fieldwork-shell:not(.fw-recheck) .inspector-source mark[data-review-state]:not([data-fw-active]):not(:focus):not(:hover) {
+  --review-ink: var(--k-text-muted);
+  background: color-mix(in srgb, var(--review-ink) 15%, transparent);
+  box-shadow: inset 0 calc(-1 * var(--k-border-thick)) 0 var(--review-ink);
+}
+.fieldwork-shell:not(.fw-recheck) .inspector-source mark[data-review-state="review"]:not([data-fw-active]):not(:focus):not(:hover) { --review-ink: var(--k-active); }
+.fieldwork-shell:not(.fw-recheck) .inspector-source mark[data-review-state="accepted"]:not([data-fw-active]):not(:focus):not(:hover) { --review-ink: var(--k-positive); }
+.fieldwork-shell:not(.fw-recheck) .inspector-source mark[data-review-state="rejected"]:not([data-fw-active]):not(:focus):not(:hover) { --review-ink: var(--k-negative); }
+.fieldwork-shell:not(.fw-recheck) .inspector-source mark[data-review-state="could-not-confirm"]:not([data-fw-active]):not(:focus):not(:hover) { --review-ink: var(--k-caution); }
+.fieldwork-shell .survey-workbench-embed .field[data-decided="1"]:not(:focus-within):not([data-fw-active]) {
+  background: var(--k-panel);
+}
+.fieldwork-shell .survey-workbench-embed .field[data-decided="1"] .fbody {
+  gap: var(--k-space-2);
+  padding: var(--k-space-4);
+}
+.fieldwork-shell .fieldwork-column-source { overflow-wrap: anywhere; }
+.fieldwork-shell .fieldwork-document-name { font-size: var(--k-text-xl); }

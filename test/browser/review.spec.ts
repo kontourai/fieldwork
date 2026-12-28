@@ -33,6 +33,7 @@ test("review presents grounded vendor-renewal evidence and a durable decision", 
     // the width of the highlighted phrase, carrying role=button and tabindex.
     const highlight = page.getByRole("button", { name: /Highlighted for vendor\.name/ });
     await expect(highlight).toBeVisible();
+    await expect(highlight).toHaveAttribute("data-review-state", "review");
     await highlight.focus();
     await expect(highlight).toBeFocused();
     await page.keyboard.press("Enter");
@@ -40,7 +41,9 @@ test("review presents grounded vendor-renewal evidence and a durable decision", 
     await reviewField.getByTestId("use-proposed").click();
     await expect(page.getByLabel("Fieldwork status")).toContainText("Saved");
     await expect(reviewField.getByTestId("decided-chip")).toHaveText("Accepted");
+    await expect(highlight).toHaveAttribute("data-review-state", "accepted");
     await page.reload();
+    await expect(highlight).toHaveAttribute("data-review-state", "accepted");
     await expect(page.getByTestId("review-workbench-shell")).toBeVisible();
     await expect(page.locator('[data-field="vendor.name"]').getByTestId("decided-chip")).toHaveText("Accepted");
     // Native select text/chevrons can vary slightly across otherwise identical

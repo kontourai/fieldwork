@@ -263,6 +263,15 @@ function linkDocumentAndQueue(
      their DOM has to be re-stamped rather than set once. Writes are guarded by
      an equality check: the MutationObserver that triggers this also watches it. */
   const decorate = () => {
+    // Only show a decision on an unambiguous visible match. Filtering can
+    // remove a row without changing its decision. Never infer that it is open.
+    for (const mark of inspectorHost.querySelectorAll<HTMLElement>("mark[data-highlight-return-to]")) {
+      const ids = mark.dataset.highlightReturnTo?.trim().split(/\s+/) ?? [];
+      const name = ids.length === 1 ? itemByHighlight.get(ids[0]) : undefined;
+      const status = name ? cardFor(name)?.dataset.state : undefined;
+      if (status) mark.dataset.reviewState = status;
+      else delete mark.dataset.reviewState;
+    }
     if (!recheck) return;
     for (const change of recheck.changes) {
       const kind = cardFor(change.itemName)?.querySelector<HTMLElement>(".fkind");
