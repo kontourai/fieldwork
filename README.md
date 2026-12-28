@@ -48,7 +48,7 @@ The example prepares a vendor-renewal review with a typed annual fee, renewal da
 
 The brief is written to give the review something to do. The vendor, posture, and hosting region confirm cleanly. The renewal date is genuinely contested — the brief's own open-questions section records a different date on the signature page — so the reviewer has to judge which one the schedule supports. The security assurance names a report that has not been delivered, which is what `Could not confirm` is for; until that item is decided, the export leaves it out and says so. `examples/vendor-obligations/source-revised.txt` is the amended brief: pass it to `fieldwork recheck` and the second round opens on the uplifted fee and the longer notice period, with the first reviewed run left intact.
 
-Every proposal in this example carries confidence `1.00`, because the checked-in provider is an exact matcher and an exact match is certain. Graded confidence comes from a configured model runtime (`--runtime` / `--datum-role`), not from the offline fixture.
+**Exact text match** means the quoted passage matches the prepared source. It cannot tell you which date governs. The deterministic matcher records `1.00` for a capture, which measures no probability of correctness. Fieldwork leaves that record intact and keeps model confidence scores separate.
 
 The checked-in provider is deterministic and offline, so the complete example requires no credential, network, or private configuration. For different scenarios, try the [incident postmortem](examples/incident-postmortem) or [grant eligibility](examples/grant-eligibility) examples.
 

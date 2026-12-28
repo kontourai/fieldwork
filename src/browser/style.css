@@ -517,3 +517,10 @@ body { margin: 0; overflow-x: hidden; }
 }
 .fieldwork-shell .fieldwork-column-source { overflow-wrap: anywhere; }
 .fieldwork-shell .fieldwork-document-name { font-size: var(--k-text-xl); }
+
+.fieldwork-shell [data-testid="exact-excerpt"] {
+  color: var(--k-text-muted);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-tight);
+  font-weight: 600;
+}
