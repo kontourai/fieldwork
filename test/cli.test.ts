@@ -302,3 +302,34 @@ test("CLI batch with a failed source prints the batch and exits 3, keeping succe
     },
   );
 });
+
+test("demo opens a temporary real review from an empty folder and removes it on exit", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const { once } = await import("node:events");
+  const { createInterface } = await import("node:readline");
+  const cwd = await tempRoot("first-review");
+  const command = ["--import", import.meta.resolve("tsx"), fileURLToPath(new URL("../src/cli.ts", import.meta.url)), "demo"];
+  await assert.rejects(exec(process.execPath, [...command, "--source", "anything"], { cwd }));
+  const child = spawn(process.execPath, [...command, "--json"], { cwd, env: { ...process.env, TMPDIR: cwd } });
+  const closed = once(child, "close");
+  try {
+    const lines = createInterface({ input: child.stdout });
+    const first = await lines[Symbol.asyncIterator]().next();
+    assert.ok(!first.done, "demo failed to start");
+    const { url, temporary } = JSON.parse(first.value);
+    assert.equal(temporary, true);
+    const { origin, hash, hostname } = new URL(url);
+    assert.equal(hostname, "127.0.0.1");
+    assert.equal((await fetch(origin + "/api/v1/run")).ok, false);
+    const response = await fetch(origin + "/api/v1/run", {
+      headers: { "x-fieldwork-capability": new URLSearchParams(hash.slice(1)).get("cap")! },
+    });
+    assert.equal((await response.json()).review.snapshot.items.length, 7);
+  } finally {
+    child.kill("SIGINT");
+    const [code] = await closed;
+    assert.equal(code, 0);
+  }
+  assert.deepEqual((await readdir(cwd)).filter(name => name.startsWith("fieldwork-demo-") || name === ".fieldwork"), []);
+});

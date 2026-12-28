@@ -15,7 +15,14 @@ Run the same task again when a source changes and Fieldwork opens a focused revi
 
 ## Quickstart
 
-Requires Node 22.
+Requires Node 22 or newer.
+
+**Try a renewal review.** From a built checkout, run `node dist/cli.js demo`.
+With a package containing the demo command, use `fieldwork demo`.
+Open the private URL printed in your terminal. Compare April 1 in the schedule
+with May 15 in the signature page note. Leave the date open if you cannot
+resolve it. Try accepting the vendor name, then reload to see your saved choice.
+Ctrl+C removes the temporary review. No model account or private documents needed.
 
 To use the published package, install it with `npm install @kontourai/fieldwork`. It provides the `fieldwork` command (run it as `npm exec -- fieldwork …`), and the examples below ship in the package under `node_modules/@kontourai/fieldwork/examples/`.
 
@@ -24,17 +31,17 @@ From a source checkout:
 ```sh
 pnpm install
 npm run build
-npm exec -- fieldwork run \
+node dist/cli.js run \
   --task examples/vendor-obligations/task.json \
   --source examples/vendor-obligations/source.txt --json
 # Copy runDirectory from the JSON response:
-npm exec -- fieldwork open /path/from/runDirectory
+node dist/cli.js open /path/from/runDirectory
 ```
 
 Review an item in the loopback browser, then export it:
 
 ```sh
-npm exec -- fieldwork export /path/from/runDirectory --output reviewed.json --json
+node dist/cli.js export /path/from/runDirectory --output reviewed.json --json
 ```
 
 The example prepares a vendor-renewal review with a typed annual fee, renewal date, renewal posture, notice period, security assurance, and hosting region. In the browser you can inspect each exact source excerpt, make the review decision, reload the durable decision, and export only the reviewed result.

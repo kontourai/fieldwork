@@ -5,7 +5,7 @@ This page lists the `fieldwork` command-line surface and the package entry point
 ## Command line
 
 ```text
-fieldwork <acquire|run|recheck|open|upgrade|inspect|export> [options]
+fieldwork <demo|acquire|run|recheck|open|upgrade|inspect|export> [options]
 ```
 
 Every command writes one JSON object to standard output. Without `--json` it is pretty-printed; with `--json` it is printed on one line. A failure is always printed on one line as `{ "ok": false, "error": { "code", "message" } }`.
@@ -20,6 +20,14 @@ Every command writes one JSON object to standard output. Without `--json` it is 
 `open`, `inspect`, and `export` take one run directory, before or after their options: `fieldwork open --port 5 <run>` and `fieldwork open <run> --port 5` are the same. An option missing its value, an option the command does not take, a repeated option, or a second positional argument fails with `INVALID_ARGUMENT`.
 
 Unless a root is given, Fieldwork keeps local state under `.fieldwork/` in the current directory: runs in `.fieldwork/runs`, and acquired snapshots in `.fieldwork/sources`.
+
+## fieldwork demo
+
+`fieldwork demo [--json]` starts a new temporary review of the packaged
+vendor renewal brief on a random loopback port. Open the returned URL locally.
+Its fragment grants access to this session. Keep it private. Decisions survive
+a reload. Ctrl+C or SIGTERM closes the server and removes the example.
+Use `run` and `open` for work you intend to keep.
 
 ## fieldwork run
 
