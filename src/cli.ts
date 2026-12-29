@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-import { mkdir, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { failure } from "./contracts.js";
 import { acquireFieldwork } from "./acquisition.js";
@@ -13,6 +15,35 @@ import { inspectionExport } from "./inspection.js";
 async function main(argv: string[]): Promise<void> {
   const [command, ...args] = argv;
   try {
+    if (command === "demo") {
+      if (args.length && !(args.length === 1 && args[0] === "--json")) invalid("demo accepts only --json");
+      // A terminal and npm may both deliver Ctrl+C. Keep listening until
+      // this single-command process exits, including during async removal.
+      const stopped = new Promise<void>(done => {
+        process.on("SIGINT", () => done());
+        process.on("SIGTERM", () => done());
+      });
+      const root = await mkdtemp(resolve(tmpdir(), "fieldwork-demo-"));
+      try {
+        const example = new URL("../examples/vendor-obligations/", import.meta.url);
+        const run = await runFieldwork({
+          root, taskPath: fileURLToPath(new URL("task.json", example)),
+          sourcePath: fileURLToPath(new URL("source.txt", example)),
+        });
+        if (run.outcome.status !== "success") throw new Error("The sample did not finish");
+        const service = await openRun(run.runDirectory, { port: 0, presentation: {
+          apiVersion: "fieldwork.kontourai.io/v1", kind: "FieldworkHostPresentation",
+          eyebrow: "Fieldwork · Temporary example", title: "Which renewal date applies?",
+          theme: "light", navigation: [],
+        } });
+        try {
+          output({ ok: true, url: service.url, loopbackOnly: true, temporary: true,
+            next: "Open the private URL. Compare the renewal date with the signature page note. Ctrl+C discards this example." }, has(args, "--json"));
+          await stopped;
+        } finally { await service.close(); }
+      } finally { await rm(root, { recursive: true, force: true }); }
+      return;
+    }
     if (command === "run") {
       const taskPath = flag(args, "--task"), sources = sourceArguments(args);
       const snapshotRoot = flag(args, "--snapshot-root");
@@ -186,7 +217,7 @@ async function main(argv: string[]): Promise<void> {
       const blocked = (JSON.parse(artifact) as { spec?: { reviewBlocked?: unknown } }).spec?.reviewBlocked;
       return output({ ok: true, output: outputPath, ...(blocked === undefined ? {} : { reviewBlocked: blocked }) }, has(args, "--json"));
     }
-    output(failure("USAGE", "fieldwork acquire|run|recheck|open|upgrade|inspect|export; use README.md for the public contract"), true); process.exitCode = 2;
+    output(failure("USAGE", "fieldwork demo|acquire|run|recheck|open|upgrade|inspect|export; use README.md for the public contract"), true); process.exitCode = 2;
   } catch (error) {
     output(failure((error as { code?: string }).code ?? "FIELDWORK_ERROR", error instanceof Error ? error.message : "Unexpected failure"), true); process.exitCode = 1;
   }

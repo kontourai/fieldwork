@@ -178,6 +178,34 @@ function highlightIdsByItem(
   return ids;
 }
 
+// The fixture matcher reports 1 for every regex capture. Describe only
+// exact, verified source text. Model scores, rival proposals and rechecks
+// keep Survey’s own presentation.
+function exactExcerptLabels(items: readonly ReviewItem[], model: ExtractionInspectorModel) {
+  const sources = new Map(model.sources.map(source => [source.key, source]));
+  const byItem = new Map(items.map(item => [item.metadata.name, item]));
+  const labels = new Map<string, string>();
+  for (const candidate of model.candidates) {
+    const source = sources.get(candidate.sourceKey);
+    const item = byItem.get(candidate.reviewItemName);
+    const proposed = item?.spec.candidates.filter(value => value.role === "proposed");
+    if (proposed?.length !== 1 || item?.spec.target !== candidate.field
+      || candidate.provider !== "fieldwork-deterministic-v1" || candidate.inferenceType !== "explicit"
+      || candidate.alignment !== "aligned" || source?.importProvenance !== "verified" || source.alignment !== "aligned"
+      || !source.actualDigest || source.actualDigest !== source.expectedDigest
+      || !candidate.excerpt || source.artifactText?.slice(candidate.start, candidate.end) !== candidate.excerpt) continue;
+    const proposal = proposed[0]!;
+    if (proposal.extraction.extractor !== candidate.provider || proposal.extraction.confidence !== 1
+      || proposal.extraction.model !== candidate.provider || candidate.model !== candidate.provider
+      || proposal.locator?.locator !== `chars:${candidate.start}-${candidate.end}`
+      || proposal.locator.excerpt !== candidate.excerpt) continue;
+    labels.set(candidate.reviewItemName, candidate.valueType === "date"
+      ? "Exact text match. This cannot resolve conflicting dates."
+      : "Exact text match");
+  }
+  return labels;
+}
+
 /* --- Extraction coverage ---------------------------------------------------
    A run that lost content is still reviewable, but it must never look complete.
    Survey only raises an import diagnostic when nothing was proposed, so the
@@ -241,6 +269,7 @@ function linkDocumentAndQueue(
   candidates: ExtractionInspectorModel["candidates"],
   highlightByItem: ReadonlyMap<string, string>,
   recheck: RecheckRound | undefined,
+  excerptLabels: ReadonlyMap<string, string>,
 ): () => void {
   const itemByHighlight = new Map(candidates.flatMap((candidate) =>
     candidate.highlightElementId ? [[candidate.highlightElementId, candidate.reviewItemName] as const] : []));
@@ -263,6 +292,26 @@ function linkDocumentAndQueue(
      their DOM has to be re-stamped rather than set once. Writes are guarded by
      an equality check: the MutationObserver that triggers this also watches it. */
   const decorate = () => {
+    // Only show a decision on an unambiguous visible match. Filtering can
+    // remove a row without changing its decision. Never infer that it is open.
+    for (const mark of inspectorHost.querySelectorAll<HTMLElement>("mark[data-highlight-return-to]")) {
+      const ids = mark.dataset.highlightReturnTo?.trim().split(/\s+/) ?? [];
+      const name = ids.length === 1 ? itemByHighlight.get(ids[0]) : undefined;
+      const status = name ? cardFor(name)?.dataset.state : undefined;
+      if (status) mark.dataset.reviewState = status;
+      else delete mark.dataset.reviewState;
+    }
+    // Survey only renders this meter for a visible score. Replace that
+    // presentation in place without changing the queue, events or export.
+    for (const meter of workbenchHost.querySelectorAll<HTMLElement>('[data-testid="confidence-meter"]')) {
+      const name = meter.closest<HTMLElement>('[data-testid="review-field"]')?.dataset.itemName;
+      const text = name && excerptLabels.get(name);
+      if (!text) continue;
+      const label = document.createElement("span");
+      label.dataset.testid = "exact-excerpt";
+      label.textContent = text;
+      meter.replaceWith(label);
+    }
     if (!recheck) return;
     for (const change of recheck.changes) {
       const kind = cardFor(change.itemName)?.querySelector<HTMLElement>(".fkind");
@@ -508,7 +557,8 @@ function App() {
     mountReviewWorkbench(workbenchHost, state.review.snapshot as unknown as ReviewQueueSessionState, {
       eventStore: store, presentationAdapter, ...(extractionImport === undefined ? {} : { extractionImport }),
     });
-    const disposeLinking = linkDocumentAndQueue(inspectorHost, workbenchHost, inspectorModel.candidates, highlightByItem, recheck);
+    const labels = extractionImport && !recheck ? exactExcerptLabels(queueItems, inspectorModel) : new Map<string, string>();
+    const disposeLinking = linkDocumentAndQueue(inspectorHost, workbenchHost, inspectorModel.candidates, highlightByItem, recheck, labels);
     return () => { disposeLinking(); disposeInspector(); workbenchHost.replaceChildren(); };
   }, [state, inspectorModel, queueItems, recheck, reviewable]);
   // The footer is derived from the run, not only from the last save: a closed

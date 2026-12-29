@@ -15,7 +15,14 @@ Run the same task again when a source changes and Fieldwork opens a focused revi
 
 ## Quickstart
 
-Requires Node 22.
+Requires Node 22 or newer.
+
+**Try a renewal review.** From a built checkout, run `node dist/cli.js demo`.
+With a package containing the demo command, use `fieldwork demo`.
+Open the private URL printed in your terminal. Compare April 1 in the schedule
+with May 15 in the signature page note. Leave the date open if you cannot
+resolve it. Try accepting the vendor name, then reload to see your saved choice.
+Ctrl+C removes the temporary review. No model account or private documents needed.
 
 To use the published package, install it with `npm install @kontourai/fieldwork`. It provides the `fieldwork` command (run it as `npm exec -- fieldwork …`), and the examples below ship in the package under `node_modules/@kontourai/fieldwork/examples/`.
 
@@ -24,24 +31,24 @@ From a source checkout:
 ```sh
 pnpm install
 npm run build
-npm exec -- fieldwork run \
+node dist/cli.js run \
   --task examples/vendor-obligations/task.json \
   --source examples/vendor-obligations/source.txt --json
 # Copy runDirectory from the JSON response:
-npm exec -- fieldwork open /path/from/runDirectory
+node dist/cli.js open /path/from/runDirectory
 ```
 
 Review an item in the loopback browser, then export it:
 
 ```sh
-npm exec -- fieldwork export /path/from/runDirectory --output reviewed.json --json
+node dist/cli.js export /path/from/runDirectory --output reviewed.json --json
 ```
 
 The example prepares a vendor-renewal review with a typed annual fee, renewal date, renewal posture, notice period, security assurance, and hosting region. In the browser you can inspect each exact source excerpt, make the review decision, reload the durable decision, and export only the reviewed result.
 
 The brief is written to give the review something to do. The vendor, posture, and hosting region confirm cleanly. The renewal date is genuinely contested — the brief's own open-questions section records a different date on the signature page — so the reviewer has to judge which one the schedule supports. The security assurance names a report that has not been delivered, which is what `Could not confirm` is for; until that item is decided, the export leaves it out and says so. `examples/vendor-obligations/source-revised.txt` is the amended brief: pass it to `fieldwork recheck` and the second round opens on the uplifted fee and the longer notice period, with the first reviewed run left intact.
 
-Every proposal in this example carries confidence `1.00`, because the checked-in provider is an exact matcher and an exact match is certain. Graded confidence comes from a configured model runtime (`--runtime` / `--datum-role`), not from the offline fixture.
+**Exact text match** means the quoted passage matches the prepared source. It cannot tell you which date governs. The deterministic matcher records `1.00` for a capture, which measures no probability of correctness. Fieldwork leaves that record intact and keeps model confidence scores separate.
 
 The checked-in provider is deterministic and offline, so the complete example requires no credential, network, or private configuration. For different scenarios, try the [incident postmortem](examples/incident-postmortem) or [grant eligibility](examples/grant-eligibility) examples.
 

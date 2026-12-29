@@ -26,6 +26,8 @@ test("review presents grounded vendor-renewal evidence and a durable decision", 
   const server = await openRun(run.runDirectory);
   try {
     await page.goto(server.url); await expect(page.getByTestId("review-workbench-shell")).toBeVisible();
+    await expect(page.locator('[data-field="renewal.date"]').getByTestId("exact-excerpt")).toHaveText("Exact text match. This cannot resolve conflicting dates.");
+    await expect(page.locator('[data-field="renewal.date"]').getByTestId("confidence-meter")).toHaveCount(0);
     const candidate = page.getByRole("button", { name: /vendor\.name .*fieldwork-deterministic-v1/ });
     await candidate.click();
     const reviewField = page.locator('[data-field="vendor.name"]');
@@ -33,6 +35,7 @@ test("review presents grounded vendor-renewal evidence and a durable decision", 
     // the width of the highlighted phrase, carrying role=button and tabindex.
     const highlight = page.getByRole("button", { name: /Highlighted for vendor\.name/ });
     await expect(highlight).toBeVisible();
+    await expect(highlight).toHaveAttribute("data-review-state", "review");
     await highlight.focus();
     await expect(highlight).toBeFocused();
     await page.keyboard.press("Enter");
@@ -40,14 +43,40 @@ test("review presents grounded vendor-renewal evidence and a durable decision", 
     await reviewField.getByTestId("use-proposed").click();
     await expect(page.getByLabel("Fieldwork status")).toContainText("Saved");
     await expect(reviewField.getByTestId("decided-chip")).toHaveText("Accepted");
+    await expect(highlight).toHaveAttribute("data-review-state", "accepted");
     await page.reload();
+    await expect(highlight).toHaveAttribute("data-review-state", "accepted");
     await expect(page.getByTestId("review-workbench-shell")).toBeVisible();
     await expect(page.locator('[data-field="vendor.name"]').getByTestId("decided-chip")).toHaveText("Accepted");
+    await expect(page.locator('[data-field="renewal.date"]').getByTestId("exact-excerpt")).toContainText("conflicting dates");
+    await expect(page.locator('[data-field="renewal.date"]').getByTestId("decided-chip")).toHaveText("Needs review");
     // Native select text/chevrons can vary slightly across otherwise identical
     // Chromium captures. Keep the allowance well below 0.1% of this full-page
     // image while structural and interaction assertions verify the controls.
     if (visualSnapshotsEnabled) {
       await expect(page).toHaveScreenshot("fieldwork-review.png", { fullPage: true, maxDiffPixels: 1_500 });
+    }
+  } finally { await server.close(); }
+});
+
+test("an unverified source or a different extractor cannot inherit the exact match label", async ({ page }) => {
+  const run = await runFieldwork({ taskPath: "examples/vendor-obligations/task.json", sourcePath: "examples/vendor-obligations/source.txt", root: await tempRoot("browser-match-label") });
+  const server = await openRun(run.runDirectory);
+  try {
+    for (const fixture of ["unverified", "other-provider", "unbound", "digest-mismatch"]) {
+      await page.route("**/api/v1/run", async route => {
+        const response = await route.fetch();
+        const body = await response.json();
+        if (fixture === "unverified") body.inspector.sources[0].importProvenance = "unverified";
+        if (fixture === "other-provider") body.inspector.candidates.forEach((candidate: { provider: string }) => { candidate.provider = "model-provider"; });
+        if (fixture === "unbound") delete body.review.extractionImport;
+        if (fixture === "digest-mismatch") body.inspector.sources[0].actualDigest = "0".repeat(64);
+        await route.fulfill({ response, json: body });
+      }, { times: 1 });
+      await page.goto(server.url);
+      const date = page.locator('[data-field="renewal.date"]');
+      await expect(date.getByTestId("confidence-meter")).toBeVisible();
+      await expect(date.getByTestId("exact-excerpt")).toHaveCount(0);
     }
   } finally { await server.close(); }
 });
