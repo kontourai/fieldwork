@@ -4,6 +4,8 @@ subject: Deterministic fixture oracles
 decided: 2026-07-23
 evidence:
   - kind: commit
+    ref: b92f2733f4d3b7fd8de45b11e33213d2c13942d8
+  - kind: commit
     ref: 293f305b7f597af8457d99d9ff2e7b230233607d
   - kind: pr
     ref: https://github.com/kontourai/fieldwork/pull/10
@@ -20,6 +22,8 @@ Status: accepted
 The offline deterministic provider is a fixture adapter, not a model simulator. It orders proposals by their actual prepared-source spans. Equal starts sort by span end and then field path, so declaration order cannot change replay order. String and date captures remain literal strings, enum captures must be declared values, and boolean, number, array, and object captures must be unambiguous JSON literals of the declared runtime type. Invalid JSON or a mismatched runtime type fails the run closed.
 
 Each projected field path is unique within a task. Fieldwork rejects duplicates before a run is created so proposal-to-claim ownership cannot depend on declaration order or first-match lookup.
+
+A numeric projection may declare up to eight literal `integerClauses` templates with one `{integer}` placeholder each. The offline provider then collects repeated labels and matching sentences under that one projection. It keeps the original excerpts in source order and deduplicates identical spans. Survey groups competing proposals for a reviewer to resolve. The fixture recognizes specified wording only and cannot establish contractual precedence.
 
 The comparison-neutral corpus fixtures each retain a checked-in `oracle.json`. Tests compare the production `run → Survey events → reviewed export` result to those independent frozen expectations. The oracle pins ordered typed proposals, exact excerpts and `chars:` locators, non-overlap, occurrence resolution, provider and replay metadata, diagnostics and warnings posture, and reviewed claims with their evidence. A source, task, Traverse, Survey, or Surface change that alters these public observations therefore requires an intentional oracle review.
 

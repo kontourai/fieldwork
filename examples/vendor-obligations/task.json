@@ -101,6 +101,16 @@
       },
       {
         "fieldPath": "renewal.noticeDays",
+        "integerClauses": [
+          "Signed rider overrides the schedule. Give {integer} days of notice.",
+          "This amendment supersedes the schedule. Give {integer} days of notice.",
+          "Notwithstanding the schedule, give {integer} days of notice.",
+          "The notice period is amended to {integer} days.",
+          "The notice period is {integer} days.",
+          "This rider supersedes the notice period. Provide {integer} days’ notice.",
+          "This rider requires {integer} days of notice.",
+          "Notice period amended to {integer} days."
+        ],
         "pattern": "Notice period days: ([^\\n]+)",
         "claim": {
           "subjectType": "vendor-agreement",

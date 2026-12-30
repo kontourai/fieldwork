@@ -32,6 +32,7 @@ import {
   canonicalSemanticReviewItems,
   FIELDWORK_SOURCE_KIND,
   newReviewRound,
+  storedExtractionImport,
   assertRuntimeSupportsTask,
   runFieldwork,
 } from "./fieldwork.js";
@@ -43,6 +44,7 @@ export type FieldworkRecheckClassification =
   | "source-unavailable"
   | "task-drift"
   | "preparation-drift"
+  | "conflicting-proposals"
   | "stable-proposals"
   | "semantic-drift";
 
@@ -139,6 +141,8 @@ export interface FieldworkRecheckResult {
     readonly itemCount: number;
     readonly items: readonly JsonObject[];
   };
+  /** Separate Lookout comparison when Survey must review the whole extraction. */
+  readonly changes?: { readonly transitionId: string; readonly items: readonly JsonObject[] };
   readonly run: FieldworkRunResult | null;
 }
 
@@ -497,7 +501,7 @@ export async function recheckFieldwork(
   // The round is completed here, not at export: the snapshot the reviewer
   // decides against is the projected authority, so anything the trust bundle
   // needs has to be part of the item they saw (fieldwork#59).
-  const items = canonicalSemanticReviewItems(
+  const changes = canonicalSemanticReviewItems(
     semantic.value.items as unknown as ReviewItem[],
     {
       sourceKind: FIELDWORK_SOURCE_KIND,
@@ -512,6 +516,13 @@ export async function recheckFieldwork(
       },
     },
   );
+  // A diff alone can hide two incompatible values that survived the edit.
+  // Survey attests the entire import, so keep that round intact instead of
+  // splicing a single conflict into a transition or carrying a prior choice.
+  const clauseFields = new Set(task.spec.projections.filter((p) => p.integerClauses).map((p) => p.fieldPath));
+  const fullQueue = clauseFields.size ? storedExtractionImport(current).reviewItems : [];
+  const conflict = fullQueue.some((item) => clauseFields.has(item.spec.target) && item.spec.candidateSetStatus === "conflict");
+  const items = conflict ? fullQueue : changes;
   try {
     await withRunReviewLock(current.directory, async (stored) => {
       // A recheck may only replace the untouched initial queue. A public
@@ -560,13 +571,14 @@ export async function recheckFieldwork(
     ownerWitnessReader(snapshotStore, store, completionHeads),
   );
   const result = portableResult({
-    classification: items.length === 0 ? "stable-proposals" : "semantic-drift",
+    classification: conflict ? "conflicting-proposals" : items.length === 0 ? "stable-proposals" : "semantic-drift",
     acquisition: { kind: "completed" },
     check,
     providerSkipped: false,
     priorObservation: evidence(priorStored),
     currentObservation: evidence(committed.value),
-    transitionId: semantic.value.transitionId,
+    ...(conflict ? { changes: { transitionId: semantic.value.transitionId, items: changes as unknown as JsonObject[] } }
+      : { transitionId: semantic.value.transitionId }),
     items: items as unknown as JsonObject[],
     run: currentRun,
   });
@@ -1004,6 +1016,7 @@ function portableResult(input: {
   currentObservation?: FieldworkEvidenceObservation;
   transitionId?: string;
   items?: readonly JsonObject[];
+  changes?: FieldworkRecheckResult["changes"];
   run?: FieldworkRunResult;
 }): FieldworkRecheckResult {
   const result: FieldworkRecheckResult = {
@@ -1020,6 +1033,7 @@ function portableResult(input: {
       itemCount: input.items?.length ?? 0,
       items: input.items ?? [],
     },
+    ...(input.changes ? { changes: input.changes } : {}),
     run: input.run ?? null,
   };
   assertPortableOutput({
@@ -1028,6 +1042,7 @@ function portableResult(input: {
     priorObservation: result.priorObservation,
     currentObservation: result.currentObservation,
     review: result.review,
+    ...(result.changes ? { changes: result.changes } : {}),
   });
   return result;
 }

@@ -344,6 +344,8 @@ export interface FieldworkTask {
     readonly projections: readonly {
       readonly fieldPath: string;
       readonly pattern: string;
+      /** Literal fixture sentences containing one {integer} placeholder. */
+      readonly integerClauses?: readonly string[];
       readonly claim: {
         readonly subjectType: string;
         readonly subjectId: string;
