@@ -106,7 +106,7 @@
       },
       {
         "id": "product.documentation",
-        "kind": "documentation-area",
+        "kind": "product-area",
         "label": "public docs and decisions",
         "patterns": [
           "README.md",
