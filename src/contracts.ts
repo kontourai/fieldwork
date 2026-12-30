@@ -39,7 +39,10 @@ export const fieldworkTaskSchema = z.object({
       inferenceType: z.enum(["explicit", "inferred"]).optional()
     }).strict()).min(1).max(FIELDWORK_LIMITS.projections), guidance: bounded.optional() }).strict(),
     projections: z.array(z.object({
-      fieldPath: bounded, pattern: z.string().min(1).max(FIELDWORK_LIMITS.pattern), claim: z.object({
+      fieldPath: bounded, pattern: z.string().min(1).max(FIELDWORK_LIMITS.pattern),
+      integerClauses: z.array(z.string().max(FIELDWORK_LIMITS.pattern)
+        .regex(/^[^{}\r\n]+\{integer\}[^{}\r\n]+$/).refine((clause) => clause === clause.trim())).min(1).max(8).optional(),
+      claim: z.object({
         subjectType: bounded, subjectId: bounded, facet: bounded,
         claimType: bounded, impactLevel: z.enum(["low", "medium", "high", "critical"])
       }).strict()
@@ -63,6 +66,9 @@ export function parseFieldworkTask(value: unknown): FieldworkTask {
     if (!extractionTask.targetSchema.some((field) => field.path === projection.fieldPath)) {
       throw new Error(`Projection ${projection.fieldPath} is not declared by the Traverse task`);
     }
+    if (projection.integerClauses && !extractionTask.targetSchema.some(
+      (field) => field.path === projection.fieldPath && field.type === "number",
+    )) throw new Error(`Projection ${projection.fieldPath} requires a number field for integer clauses`);
     deterministicPattern(projection.pattern, projection.fieldPath);
   }
   return task;

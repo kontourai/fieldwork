@@ -95,7 +95,11 @@ Pass a returned snapshot reference to `run --snapshot`.
 
 ## fieldwork recheck
 
-Checks a registered source again and, when its evidence moved, opens a new review round in a new run. The prior run is never modified.
+Checks a registered source again and opens a new review round when extracted evidence changes. The prior run is never modified.
+
+If the source bytes change and a number field with `integerClauses` has conflicting current proposals, the result is `conflicting-proposals`. Review the full current extraction in Survey, including both passages for the disputed field. Earlier choices do not carry over. The queue has `review.transitionId` set to `null`. Inspect `changes.transitionId` and `changes.items` separately for the comparison, including any removals. An empty comparison can still require a choice. Exporting only that choice leaves the other fields undecided and the export incomplete.
+
+Unchanged bytes still skip extraction. Adding clause templates to an existing task changes its identity. Start a fresh run with that task before rechecking or expect `task-drift`.
 
 ```sh
 fieldwork recheck --source-id <id> --prior-run <run> --task <file> [options]
